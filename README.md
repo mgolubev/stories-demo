@@ -1,6 +1,6 @@
 # Stories
 
-SwiftUI implementation of a stories experience with infinite pagination, seen/unseen state, fullscreen playback, and like persistence.
+SwiftUI (Swift 6) implementation of a stories experience with infinite pagination, seen/unseen state, fullscreen playback, and like persistence.
 
 ## Implemented Features
 
@@ -30,7 +30,7 @@ SwiftUI implementation of a stories experience with infinite pagination, seen/un
 - `StoryListViewModel` handles pagination and prefetch logic
 - `StoryViewerViewModel` handles story playback state and navigation logic
 - `StoryStateStoring` protocol abstracts story state access for MVVM-friendly dependency injection
-- `StoryStateStore` (`ObservableObject`) manages persisted UI state via `UserDefaults`
+- `StoryStateStore` manages persisted UI state via `UserDefaults`
 - `StoryListView` and `StoryViewerView` are UI layers with minimal business logic
 
 ## Data Source
@@ -55,10 +55,12 @@ SwiftUI implementation of a stories experience with infinite pagination, seen/un
 - Unit tests live in `StoriesTests`
 - Core coverage:
   - `StoryListViewModel`: one-time initial load, pagination threshold, seen state sync, viewer VM factory wiring
-  - `StoryViewerViewModel`: seen marking, forward/backward navigation, pause behavior, progress completion, like toggle
+  - `StoryViewerViewModel`: start index clamping, empty entries, seen marking, forward/backward navigation, pause behavior, progress completion, like toggle
+  - `StoryStateStore`: `UserDefaults` persistence across reinit for seen/liked states
 - Run from terminal:
   - Build tests only: `xcodebuild build-for-testing -scheme Stories -destination 'generic/platform=iOS Simulator' -derivedDataPath /tmp/StoriesDerivedData`
   - Run tests: `xcodebuild test -scheme Stories -destination 'platform=iOS Simulator,name=iPhone 16'`
+  - If destination differs locally, check available simulators: `xcodebuild -scheme Stories -showdestinations`
 
 ## Run
 
