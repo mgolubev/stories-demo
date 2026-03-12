@@ -8,17 +8,17 @@
 import SwiftUI
 
 struct ContentView: View {
-    var body: some View {
-        VStack {
-            Image(systemName: "globe")
-                .imageScale(.large)
-                .foregroundStyle(.tint)
-            Text("Hello, world!")
-        }
-        .padding()
-    }
-}
+    private let repository = DemoStoryRepository()
+    private let stateStore: StoryStateStore
 
-#Preview {
-    ContentView()
+    init(stateStore: StoryStateStore) {
+        self.stateStore = stateStore
+    }
+
+    var body: some View {
+        StoryListView(
+            repository: repository,
+            stateStore: stateStore
+        )
+    }
 }

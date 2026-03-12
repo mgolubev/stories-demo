@@ -9,9 +9,11 @@ import SwiftUI
 
 @main
 struct StoriesApp: App {
+    @StateObject private var stateStore = StoryStateStore()
+
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            ContentView(stateStore: stateStore)
         }
     }
 }
