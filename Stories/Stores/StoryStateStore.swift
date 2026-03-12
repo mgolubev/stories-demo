@@ -7,9 +7,9 @@
 
 import Foundation
 
-final class StoryStateStore: StoryStateStoring {
-    private(set) var seenProfileIDs: Set<String>
-    private(set) var likedItemIDs: Set<String>
+actor StoryStateStore: StoryStateStoring {
+    private var seenProfileIDsStorage: Set<String>
+    private var likedItemIDsStorage: Set<String>
 
     private let defaults: UserDefaults
     private let seenProfilesKey = "stories.state.seenProfiles"
@@ -17,37 +17,49 @@ final class StoryStateStore: StoryStateStoring {
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
-        self.seenProfileIDs = Set(defaults.stringArray(forKey: seenProfilesKey) ?? [])
-        self.likedItemIDs = Set(defaults.stringArray(forKey: likedItemsKey) ?? [])
+        self.seenProfileIDsStorage = Set(defaults.stringArray(forKey: seenProfilesKey) ?? [])
+        self.likedItemIDsStorage = Set(defaults.stringArray(forKey: likedItemsKey) ?? [])
     }
 
-    func isSeen(profileID: String) -> Bool {
-        seenProfileIDs.contains(profileID)
+    init(suiteName: String) {
+        self.init(defaults: UserDefaults(suiteName: suiteName) ?? .standard)
     }
 
-    func markSeen(profileID: String) {
-        guard seenProfileIDs.insert(profileID).inserted else { return }
+    func seenProfileIDs() async -> Set<String> {
+        seenProfileIDsStorage
+    }
+
+    func likedItemIDs() async -> Set<String> {
+        likedItemIDsStorage
+    }
+
+    func isSeen(profileID: String) async -> Bool {
+        seenProfileIDsStorage.contains(profileID)
+    }
+
+    func markSeen(profileID: String) async {
+        guard seenProfileIDsStorage.insert(profileID).inserted else { return }
         persistSeenProfiles()
     }
 
-    func isLiked(itemID: String) -> Bool {
-        likedItemIDs.contains(itemID)
+    func isLiked(itemID: String) async -> Bool {
+        likedItemIDsStorage.contains(itemID)
     }
 
-    func toggleLike(itemID: String) {
-        if likedItemIDs.contains(itemID) {
-            likedItemIDs.remove(itemID)
+    func toggleLike(itemID: String) async {
+        if likedItemIDsStorage.contains(itemID) {
+            likedItemIDsStorage.remove(itemID)
         } else {
-            likedItemIDs.insert(itemID)
+            likedItemIDsStorage.insert(itemID)
         }
         persistLikedItems()
     }
 
     private func persistSeenProfiles() {
-        defaults.set(Array(seenProfileIDs).sorted(), forKey: seenProfilesKey)
+        defaults.set(Array(seenProfileIDsStorage).sorted(), forKey: seenProfilesKey)
     }
 
     private func persistLikedItems() {
-        defaults.set(Array(likedItemIDs).sorted(), forKey: likedItemsKey)
+        defaults.set(Array(likedItemIDsStorage).sorted(), forKey: likedItemsKey)
     }
 }

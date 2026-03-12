@@ -7,13 +7,13 @@
 
 import Foundation
 
-protocol StoryStateStoring: AnyObject {
-    var seenProfileIDs: Set<String> { get }
-    var likedItemIDs: Set<String> { get }
+protocol StoryStateStoring: Sendable {
+    func seenProfileIDs() async -> Set<String>
+    func likedItemIDs() async -> Set<String>
 
-    func isSeen(profileID: String) -> Bool
-    func markSeen(profileID: String)
+    func isSeen(profileID: String) async -> Bool
+    func markSeen(profileID: String) async
 
-    func isLiked(itemID: String) -> Bool
-    func toggleLike(itemID: String)
+    func isLiked(itemID: String) async -> Bool
+    func toggleLike(itemID: String) async
 }

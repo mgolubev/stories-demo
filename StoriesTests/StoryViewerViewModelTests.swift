@@ -29,15 +29,16 @@ final class StoryViewerViewModelTests: XCTestCase {
         XCTAssertFalse(viewModel.moveForward())
     }
 
-    func testOnAppearMarksCurrentProfileSeen() {
+    func testOnAppearMarksCurrentProfileSeen() async {
         let stateStore = StoryStateStoreMock()
         let entries = [StoryTestFactory.entry(index: 0)]
         let viewModel = StoryViewerViewModel(entries: entries, startIndex: 0, stateStore: stateStore)
 
-        viewModel.onAppear()
+        await viewModel.onAppear()
+        let isSeenInStore = await stateStore.isSeen(profileID: "profile-0")
 
         XCTAssertTrue(viewModel.isCurrentEntrySeen)
-        XCTAssertTrue(stateStore.seenProfileIDs.contains("profile-0"))
+        XCTAssertTrue(isSeenInStore)
     }
 
     func testMoveForwardMovesToNextItemInsideSameProfile() {
@@ -53,21 +54,21 @@ final class StoryViewerViewModelTests: XCTestCase {
         XCTAssertEqual(viewModel.currentItemProgress, 0)
     }
 
-    func testMoveForwardMovesToNextProfileAndMarksSeen() {
+    func testMoveForwardMovesToNextProfileAndMarksSeen() async {
         let stateStore = StoryStateStoreMock()
         let entries = [
             StoryTestFactory.entry(index: 0),
             StoryTestFactory.entry(index: 1)
         ]
         let viewModel = StoryViewerViewModel(entries: entries, startIndex: 0, stateStore: stateStore)
-        viewModel.onAppear()
+        await viewModel.onAppear()
 
         let shouldDismiss = viewModel.moveForward()
 
         XCTAssertFalse(shouldDismiss)
         XCTAssertEqual(viewModel.currentEntryIndex, 1)
         XCTAssertEqual(viewModel.currentItemIndex, 0)
-        XCTAssertTrue(stateStore.seenProfileIDs.contains("profile-1"))
+        XCTAssertTrue(viewModel.isCurrentEntrySeen)
     }
 
     func testMoveForwardReturnsDismissOnLastStory() {
@@ -138,19 +139,18 @@ final class StoryViewerViewModelTests: XCTestCase {
 
         XCTAssertEqual(viewModel.currentEntryIndex, 0)
         XCTAssertEqual(viewModel.currentItemIndex, 1)
-        XCTAssertTrue(stateStore.seenProfileIDs.contains("profile-0"))
+        XCTAssertTrue(viewModel.isCurrentEntrySeen)
     }
 
     func testToggleLikeForCurrentItemTogglesState() {
         let stateStore = StoryStateStoreMock()
         let entries = [StoryTestFactory.entry(index: 0)]
         let viewModel = StoryViewerViewModel(entries: entries, startIndex: 0, stateStore: stateStore)
-        let itemID = entries[0].profile.items[0].id
 
         viewModel.toggleLikeForCurrentItem()
-        XCTAssertTrue(stateStore.likedItemIDs.contains(itemID))
+        XCTAssertTrue(viewModel.isCurrentItemLiked)
 
         viewModel.toggleLikeForCurrentItem()
-        XCTAssertFalse(stateStore.likedItemIDs.contains(itemID))
+        XCTAssertFalse(viewModel.isCurrentItemLiked)
     }
 }

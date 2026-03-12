@@ -29,8 +29,8 @@ SwiftUI (Swift 6) implementation of a stories experience with infinite paginatio
 - `StoryRepository` provides paginated data (`DemoStoryRepository`)
 - `StoryListViewModel` handles pagination and prefetch logic
 - `StoryViewerViewModel` handles story playback state and navigation logic
-- `StoryStateStoring` protocol abstracts story state access for MVVM-friendly dependency injection
-- `StoryStateStore` manages persisted UI state via `UserDefaults`
+- `StoryStateStoring` protocol abstracts async story state access for MVVM-friendly dependency injection
+- `StoryStateStore` (`actor`) manages persisted UI state via `UserDefaults`
 - `StoryListView` and `StoryViewerView` are UI layers with minimal business logic
 
 ## Data Source

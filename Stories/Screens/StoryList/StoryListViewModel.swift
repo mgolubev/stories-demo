@@ -32,12 +32,13 @@ final class StoryListViewModel: ObservableObject {
         self.stateStore = stateStore
         self.pageSize = pageSize
         self.prefetchThreshold = prefetchThreshold
-        self.seenProfileIDs = stateStore.seenProfileIDs
+        self.seenProfileIDs = []
     }
 
     func loadInitialIfNeeded() async {
         guard !didLoadInitial else { return }
         didLoadInitial = true
+        await refreshSeenState()
         await loadNextPage()
     }
 
@@ -45,13 +46,13 @@ final class StoryListViewModel: ObservableObject {
         seenProfileIDs.contains(profileID)
     }
 
-    func markSeen(profileID: String) {
-        stateStore.markSeen(profileID: profileID)
-        seenProfileIDs = stateStore.seenProfileIDs
+    func markSeen(profileID: String) async {
+        _ = seenProfileIDs.insert(profileID)
+        await stateStore.markSeen(profileID: profileID)
     }
 
-    func refreshSeenState() {
-        seenProfileIDs = stateStore.seenProfileIDs
+    func refreshSeenState() async {
+        seenProfileIDs = await stateStore.seenProfileIDs()
     }
 
     func loadNextPageIfNeeded(currentEntryID: String) async {

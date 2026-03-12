@@ -41,14 +41,16 @@ final class StoryViewerViewModel: ObservableObject {
             self.currentEntryIndex = min(max(startIndex, 0), entries.count - 1)
         }
 
-        self.seenProfileIDs = stateStore.seenProfileIDs
-        self.likedItemIDs = stateStore.likedItemIDs
+        self.seenProfileIDs = []
+        self.likedItemIDs = []
     }
 
-    func onAppear() {
+    func onAppear() async {
         guard !didApplyInitialSeenState else { return }
         didApplyInitialSeenState = true
-        markCurrentProfileSeen()
+        seenProfileIDs = await stateStore.seenProfileIDs()
+        likedItemIDs = await stateStore.likedItemIDs()
+        await markCurrentProfileSeenPersistingImmediately()
     }
 
     var currentEntry: StoryListEntry? {
@@ -132,8 +134,15 @@ final class StoryViewerViewModel: ObservableObject {
 
     func toggleLikeForCurrentItem() {
         guard let currentItem else { return }
-        stateStore.toggleLike(itemID: currentItem.id)
-        likedItemIDs = stateStore.likedItemIDs
+        let isLiked = likedItemIDs.contains(currentItem.id)
+        if isLiked {
+            likedItemIDs.remove(currentItem.id)
+        } else {
+            likedItemIDs.insert(currentItem.id)
+        }
+        Task {
+            await stateStore.toggleLike(itemID: currentItem.id)
+        }
     }
 
     func setPaused(_ value: Bool) {
@@ -142,7 +151,19 @@ final class StoryViewerViewModel: ObservableObject {
 
     private func markCurrentProfileSeen() {
         guard let currentEntry else { return }
-        stateStore.markSeen(profileID: currentEntry.profile.id)
-        seenProfileIDs = stateStore.seenProfileIDs
+        let profileID = currentEntry.profile.id
+        let inserted = seenProfileIDs.insert(profileID).inserted
+        guard inserted else { return }
+        Task {
+            await stateStore.markSeen(profileID: profileID)
+        }
+    }
+
+    private func markCurrentProfileSeenPersistingImmediately() async {
+        guard let currentEntry else { return }
+        let profileID = currentEntry.profile.id
+        let inserted = seenProfileIDs.insert(profileID).inserted
+        guard inserted else { return }
+        await stateStore.markSeen(profileID: profileID)
     }
 }

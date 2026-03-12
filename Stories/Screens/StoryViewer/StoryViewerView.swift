@@ -37,8 +37,8 @@ struct StoryViewerView: View {
                     .foregroundStyle(.white)
             }
         }
-        .onAppear {
-            viewModel.onAppear()
+        .task {
+            await viewModel.onAppear()
         }
         .onReceive(timer) { _ in
             if viewModel.progressTick() {

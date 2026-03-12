@@ -62,36 +62,38 @@ final class StoryListViewModelTests: XCTestCase {
         XCTAssertEqual(viewModel.entries.count, 4)
     }
 
-    func testMarkSeenUpdatesViewModelAndStoreState() {
+    func testMarkSeenUpdatesViewModelAndStoreState() async {
         let repository = StoryRepositorySpy { _, _ in [] }
         let stateStore = StoryStateStoreMock()
         let viewModel = StoryListViewModel(repository: repository, stateStore: stateStore)
 
-        viewModel.markSeen(profileID: "profile-42")
+        await viewModel.markSeen(profileID: "profile-42")
+        let isSeenInStore = await stateStore.isSeen(profileID: "profile-42")
 
         XCTAssertTrue(viewModel.isSeen(profileID: "profile-42"))
-        XCTAssertTrue(stateStore.seenProfileIDs.contains("profile-42"))
+        XCTAssertTrue(isSeenInStore)
     }
 
-    func testRefreshSeenStateReadsLatestStateFromStore() {
+    func testRefreshSeenStateReadsLatestStateFromStore() async {
         let repository = StoryRepositorySpy { _, _ in [] }
         let stateStore = StoryStateStoreMock()
         let viewModel = StoryListViewModel(repository: repository, stateStore: stateStore)
 
-        stateStore.markSeen(profileID: "profile-7")
-        viewModel.refreshSeenState()
+        await stateStore.markSeen(profileID: "profile-7")
+        await viewModel.refreshSeenState()
 
         XCTAssertTrue(viewModel.isSeen(profileID: "profile-7"))
     }
 
-    func testMakeStoryViewerViewModelUsesSameStateStore() {
+    func testMakeStoryViewerViewModelUsesSameStateStore() async {
         let repository = StoryRepositorySpy { _, _ in [] }
         let stateStore = StoryStateStoreMock()
         let viewModel = StoryListViewModel(repository: repository, stateStore: stateStore)
         let entries = [StoryTestFactory.entry(index: 5)]
 
-        viewModel.markSeen(profileID: "profile-5")
+        await viewModel.markSeen(profileID: "profile-5")
         let viewerViewModel = viewModel.makeStoryViewerViewModel(entries: entries, startIndex: 0)
+        await viewerViewModel.onAppear()
 
         XCTAssertTrue(viewerViewModel.isCurrentEntrySeen)
     }

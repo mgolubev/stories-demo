@@ -1,35 +1,43 @@
 import Foundation
 @testable import Stories
 
-final class StoryStateStoreMock: StoryStateStoring {
-    var seenProfileIDs: Set<String>
-    var likedItemIDs: Set<String>
+actor StoryStateStoreMock: StoryStateStoring {
+    private var seenProfileIDsStorage: Set<String>
+    private var likedItemIDsStorage: Set<String>
 
     init(
         seenProfileIDs: Set<String> = [],
         likedItemIDs: Set<String> = []
     ) {
-        self.seenProfileIDs = seenProfileIDs
-        self.likedItemIDs = likedItemIDs
+        self.seenProfileIDsStorage = seenProfileIDs
+        self.likedItemIDsStorage = likedItemIDs
     }
 
-    func isSeen(profileID: String) -> Bool {
-        seenProfileIDs.contains(profileID)
+    func seenProfileIDs() async -> Set<String> {
+        seenProfileIDsStorage
     }
 
-    func markSeen(profileID: String) {
-        seenProfileIDs.insert(profileID)
+    func likedItemIDs() async -> Set<String> {
+        likedItemIDsStorage
     }
 
-    func isLiked(itemID: String) -> Bool {
-        likedItemIDs.contains(itemID)
+    func isSeen(profileID: String) async -> Bool {
+        seenProfileIDsStorage.contains(profileID)
     }
 
-    func toggleLike(itemID: String) {
-        if likedItemIDs.contains(itemID) {
-            likedItemIDs.remove(itemID)
+    func markSeen(profileID: String) async {
+        seenProfileIDsStorage.insert(profileID)
+    }
+
+    func isLiked(itemID: String) async -> Bool {
+        likedItemIDsStorage.contains(itemID)
+    }
+
+    func toggleLike(itemID: String) async {
+        if likedItemIDsStorage.contains(itemID) {
+            likedItemIDsStorage.remove(itemID)
         } else {
-            likedItemIDs.insert(itemID)
+            likedItemIDsStorage.insert(itemID)
         }
     }
 }

@@ -45,7 +45,9 @@ struct StoryListView: View {
                 set: { isPresented in
                     if !isPresented {
                         viewerViewModel = nil
-                        viewModel.refreshSeenState()
+                        Task {
+                            await viewModel.refreshSeenState()
+                        }
                     }
                 }
             )
@@ -76,7 +78,9 @@ struct StoryListView: View {
                             isSeen: viewModel.isSeen(profileID: entry.profile.id)
                         )
                         .onTapGesture {
-                            viewModel.markSeen(profileID: entry.profile.id)
+                            Task {
+                                await viewModel.markSeen(profileID: entry.profile.id)
+                            }
                             viewerViewModel = viewModel.makeStoryViewerViewModel(
                                 entries: viewModel.entries,
                                 startIndex: index
