@@ -15,6 +15,7 @@ final class StoryViewerViewModel: ObservableObject {
     @Published private(set) var currentItemProgress = 0.0
     @Published private(set) var seenProfileIDs: Set<String>
     @Published private(set) var likedItemIDs: Set<String>
+    @Published private(set) var isPaused = false
 
     private let entries: [StoryListEntry]
     private let stateStore: any StoryStateStoring
@@ -73,6 +74,7 @@ final class StoryViewerViewModel: ObservableObject {
 
     @discardableResult
     func progressTick() -> Bool {
+        guard !isPaused else { return false }
         guard currentEntry != nil else { return false }
         currentItemProgress += tickInterval / itemDuration
         if currentItemProgress >= 1 {
@@ -132,6 +134,10 @@ final class StoryViewerViewModel: ObservableObject {
         guard let currentItem else { return }
         stateStore.toggleLike(itemID: currentItem.id)
         likedItemIDs = stateStore.likedItemIDs
+    }
+
+    func setPaused(_ value: Bool) {
+        isPaused = value
     }
 
     private func markCurrentProfileSeen() {

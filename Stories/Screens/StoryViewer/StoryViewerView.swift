@@ -26,6 +26,7 @@ struct StoryViewerView: View {
                 interactionOverlay(entry: currentEntry)
                     .background {
                         StoryRemoteImageView(url: currentItem.imageURL)
+                            .id(currentItem.id)
                     }
             } else {
                 Text("No stories")
@@ -96,6 +97,14 @@ struct StoryViewerView: View {
             }
             .padding(.horizontal, 12)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            .onLongPressGesture(
+                minimumDuration: 0.2,
+                maximumDistance: 30,
+                pressing: { isPressing in
+                    viewModel.setPaused(isPressing)
+                },
+                perform: {}
+            )
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     }
