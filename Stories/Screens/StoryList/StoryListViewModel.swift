@@ -22,6 +22,10 @@ final class StoryListViewModel: ObservableObject {
     private var nextPage = 0
     private var didLoadInitial = false
 
+    // Workaround for a Swift Concurrency runtime crash observed in unit tests
+    // during deallocation of @MainActor view models.
+    nonisolated deinit {}
+
     init(
         repository: StoryRepository,
         stateStore: any StoryStateStoring,

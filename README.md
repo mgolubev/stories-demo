@@ -16,6 +16,14 @@ SwiftUI implementation of a stories experience with infinite pagination, seen/un
   - Seen profiles
   - Liked story items
 
+## Requirement Checklist
+
+- Story list screen with infinite pagination: implemented
+- Explicit seen/unseen state in list and viewer: implemented
+- Story viewer navigation and interactions (tap/hold/swipe): implemented
+- Like/unlike per story item: implemented
+- State persistence across app sessions: implemented via `UserDefaults`
+
 ## Architecture
 
 - `StoryRepository` provides paginated data (`DemoStoryRepository`)
@@ -41,6 +49,16 @@ SwiftUI implementation of a stories experience with infinite pagination, seen/un
 
 - No offline caching layer beyond system URL caching
 - No backend sync (local persistence only)
+
+## Testing
+
+- Unit tests live in `StoriesTests`
+- Core coverage:
+  - `StoryListViewModel`: one-time initial load, pagination threshold, seen state sync, viewer VM factory wiring
+  - `StoryViewerViewModel`: seen marking, forward/backward navigation, pause behavior, progress completion, like toggle
+- Run from terminal:
+  - Build tests only: `xcodebuild build-for-testing -scheme Stories -destination 'generic/platform=iOS Simulator' -derivedDataPath /tmp/StoriesDerivedData`
+  - Run tests: `xcodebuild test -scheme Stories -destination 'platform=iOS Simulator,name=iPhone 16'`
 
 ## Run
 

@@ -1,0 +1,98 @@
+import XCTest
+@testable import Stories
+
+@MainActor
+final class StoryListViewModelTests: XCTestCase {
+    func testLoadInitialIfNeededLoadsOnlyOnce() async {
+        let repository = StoryRepositorySpy { page, pageSize in
+            (0..<pageSize).map { StoryTestFactory.entry(index: page * pageSize + $0) }
+        }
+        let stateStore = StoryStateStoreMock()
+        let viewModel = StoryListViewModel(repository: repository, stateStore: stateStore)
+
+        await viewModel.loadInitialIfNeeded()
+        await viewModel.loadInitialIfNeeded()
+
+        XCTAssertEqual(repository.calls.count, 1)
+        XCTAssertEqual(repository.calls.map(\.page), [0])
+        XCTAssertEqual(repository.calls.map(\.pageSize), [18])
+        XCTAssertEqual(viewModel.entries.count, 18)
+    }
+
+    func testLoadNextPageIfNeededLoadsWhenThresholdReached() async {
+        let repository = StoryRepositorySpy { page, pageSize in
+            (0..<pageSize).map { StoryTestFactory.entry(index: page * pageSize + $0) }
+        }
+        let stateStore = StoryStateStoreMock()
+        let viewModel = StoryListViewModel(
+            repository: repository,
+            stateStore: stateStore,
+            pageSize: 2,
+            prefetchThreshold: 1
+        )
+
+        await viewModel.loadInitialIfNeeded()
+        await viewModel.loadNextPageIfNeeded(currentEntryID: viewModel.entries[0].id)
+        await viewModel.loadNextPageIfNeeded(currentEntryID: viewModel.entries[1].id)
+
+        XCTAssertEqual(repository.calls.count, 2)
+        XCTAssertEqual(repository.calls.map(\.page), [0, 1])
+        XCTAssertEqual(repository.calls.map(\.pageSize), [2, 2])
+        XCTAssertEqual(viewModel.entries.count, 4)
+    }
+
+    func testLoadNextPageIfNeededDoesNotLoadBeforeThreshold() async {
+        let repository = StoryRepositorySpy { page, pageSize in
+            (0..<pageSize).map { StoryTestFactory.entry(index: page * pageSize + $0) }
+        }
+        let stateStore = StoryStateStoreMock()
+        let viewModel = StoryListViewModel(
+            repository: repository,
+            stateStore: stateStore,
+            pageSize: 4,
+            prefetchThreshold: 2
+        )
+
+        await viewModel.loadInitialIfNeeded()
+        await viewModel.loadNextPageIfNeeded(currentEntryID: viewModel.entries[0].id)
+
+        XCTAssertEqual(repository.calls.count, 1)
+        XCTAssertEqual(repository.calls.map(\.page), [0])
+        XCTAssertEqual(repository.calls.map(\.pageSize), [4])
+        XCTAssertEqual(viewModel.entries.count, 4)
+    }
+
+    func testMarkSeenUpdatesViewModelAndStoreState() {
+        let repository = StoryRepositorySpy { _, _ in [] }
+        let stateStore = StoryStateStoreMock()
+        let viewModel = StoryListViewModel(repository: repository, stateStore: stateStore)
+
+        viewModel.markSeen(profileID: "profile-42")
+
+        XCTAssertTrue(viewModel.isSeen(profileID: "profile-42"))
+        XCTAssertTrue(stateStore.seenProfileIDs.contains("profile-42"))
+    }
+
+    func testRefreshSeenStateReadsLatestStateFromStore() {
+        let repository = StoryRepositorySpy { _, _ in [] }
+        let stateStore = StoryStateStoreMock()
+        let viewModel = StoryListViewModel(repository: repository, stateStore: stateStore)
+
+        stateStore.markSeen(profileID: "profile-7")
+        viewModel.refreshSeenState()
+
+        XCTAssertTrue(viewModel.isSeen(profileID: "profile-7"))
+    }
+
+    func testMakeStoryViewerViewModelUsesSameStateStore() {
+        let repository = StoryRepositorySpy { _, _ in [] }
+        let stateStore = StoryStateStoreMock()
+        let viewModel = StoryListViewModel(repository: repository, stateStore: stateStore)
+        let entries = [StoryTestFactory.entry(index: 5)]
+
+        viewModel.markSeen(profileID: "profile-5")
+        let viewerViewModel = viewModel.makeStoryViewerViewModel(entries: entries, startIndex: 0)
+
+        XCTAssertTrue(viewerViewModel.isCurrentEntrySeen)
+    }
+}

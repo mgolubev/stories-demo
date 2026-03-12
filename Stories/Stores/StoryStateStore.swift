@@ -17,6 +17,10 @@ final class StoryStateStore: ObservableObject, StoryStateStoring {
     private let seenProfilesKey = "stories.state.seenProfiles"
     private let likedItemsKey = "stories.state.likedItems"
 
+    // Workaround for a Swift Concurrency runtime crash observed in unit tests
+    // during deallocation of @MainActor classes.
+    nonisolated deinit {}
+
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         self.seenProfileIDs = Set(defaults.stringArray(forKey: seenProfilesKey) ?? [])
