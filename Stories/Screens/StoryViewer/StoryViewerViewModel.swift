@@ -23,10 +23,6 @@ final class StoryViewerViewModel: ObservableObject {
     private let itemDuration: Double
     private var didApplyInitialSeenState = false
 
-    // Workaround for a Swift Concurrency runtime crash observed in unit tests
-    // during deallocation of @MainActor view models.
-    nonisolated deinit {}
-
     init(
         entries: [StoryListEntry],
         startIndex: Int,

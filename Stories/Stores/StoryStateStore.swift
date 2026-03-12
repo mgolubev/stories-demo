@@ -6,20 +6,14 @@
 //
 
 import Foundation
-import Combine
 
-@MainActor
-final class StoryStateStore: ObservableObject, StoryStateStoring {
-    @Published private(set) var seenProfileIDs: Set<String>
-    @Published private(set) var likedItemIDs: Set<String>
+final class StoryStateStore: StoryStateStoring {
+    private(set) var seenProfileIDs: Set<String>
+    private(set) var likedItemIDs: Set<String>
 
     private let defaults: UserDefaults
     private let seenProfilesKey = "stories.state.seenProfiles"
     private let likedItemsKey = "stories.state.likedItems"
-
-    // Workaround for a Swift Concurrency runtime crash observed in unit tests
-    // during deallocation of @MainActor classes.
-    nonisolated deinit {}
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults

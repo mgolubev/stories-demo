@@ -1,7 +1,6 @@
 import Foundation
 @testable import Stories
 
-@MainActor
 final class StoryStateStoreMock: StoryStateStoring {
     var seenProfileIDs: Set<String>
     var likedItemIDs: Set<String>
@@ -35,7 +34,6 @@ final class StoryStateStoreMock: StoryStateStoring {
     }
 }
 
-@MainActor
 final class StoryRepositorySpy: StoryRepository {
     private(set) var calls: [(page: Int, pageSize: Int)] = []
     private let pageBuilder: (Int, Int) -> [StoryListEntry]

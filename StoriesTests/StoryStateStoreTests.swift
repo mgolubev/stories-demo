@@ -1,7 +1,6 @@
 import XCTest
 @testable import Stories
 
-@MainActor
 final class StoryStateStoreTests: XCTestCase {
     func testMarkSeenPersistsAcrossStoreReinit() {
         let context = makeIsolatedDefaults()

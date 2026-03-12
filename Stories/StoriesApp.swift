@@ -9,7 +9,7 @@ import SwiftUI
 
 @main
 struct StoriesApp: App {
-    @StateObject private var stateStore = StoryStateStore()
+    private let stateStore = StoryStateStore()
 
     var body: some Scene {
         WindowGroup {

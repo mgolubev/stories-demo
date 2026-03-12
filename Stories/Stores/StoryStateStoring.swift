@@ -7,7 +7,6 @@
 
 import Foundation
 
-@MainActor
 protocol StoryStateStoring: AnyObject {
     var seenProfileIDs: Set<String> { get }
     var likedItemIDs: Set<String> { get }
