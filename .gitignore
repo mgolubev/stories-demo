@@ -1,0 +1,29 @@
+# macOS
+.DS_Store
+
+# Xcode user data
+*.xcuserstate
+*.xccheckout
+*.xcscmblueprint
+
+# Xcode workspace and project user settings
+xcuserdata/
+*.xcodeproj/xcuserdata/
+*.xcworkspace/xcuserdata/
+
+# Build products
+build/
+DerivedData/
+
+# Swift Package Manager
+.build/
+.swiftpm/
+
+# Test and coverage artifacts
+*.xcresult
+*.profdata
+*.profraw
+
+# Dependency managers
+Carthage/Build/
+Pods/
