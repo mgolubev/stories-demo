@@ -15,6 +15,7 @@ final class StoryViewerViewModel: ObservableObject {
     @Published private(set) var currentItemProgress = 0.0
     @Published private(set) var seenProfileIDs: Set<String>
     @Published private(set) var likedItemIDs: Set<String>
+    @Published private(set) var lastViewedItemIndices: [String: Int]
     @Published private(set) var isPaused = false
 
     private let entries: [StoryListEntry]
@@ -26,7 +27,10 @@ final class StoryViewerViewModel: ObservableObject {
     init(
         entries: [StoryListEntry],
         startIndex: Int,
+        startItemIndex: Int = 0,
         stateStore: any StoryStateStoring,
+        initialSeenProfileIDs: Set<String> = [],
+        initialLastViewedItemIndices: [String: Int] = [:],
         tickInterval: Double = 0.05,
         itemDuration: Double = 4.0
     ) {
@@ -35,14 +39,28 @@ final class StoryViewerViewModel: ObservableObject {
         self.tickInterval = tickInterval
         self.itemDuration = itemDuration
 
+        let clampedEntryIndex: Int
         if entries.isEmpty {
-            self.currentEntryIndex = 0
+            clampedEntryIndex = 0
         } else {
-            self.currentEntryIndex = min(max(startIndex, 0), entries.count - 1)
+            clampedEntryIndex = min(max(startIndex, 0), entries.count - 1)
         }
 
-        self.seenProfileIDs = []
+        let initialItemCount = entries.indices.contains(clampedEntryIndex)
+            ? entries[clampedEntryIndex].profile.items.count
+            : 0
+        let clampedItemIndex: Int
+        if initialItemCount == 0 {
+            clampedItemIndex = 0
+        } else {
+            clampedItemIndex = min(max(startItemIndex, 0), initialItemCount - 1)
+        }
+
+        self.currentEntryIndex = clampedEntryIndex
+        self.currentItemIndex = clampedItemIndex
+        self.seenProfileIDs = initialSeenProfileIDs
         self.likedItemIDs = []
+        self.lastViewedItemIndices = initialLastViewedItemIndices
     }
 
     func onAppear() async {
@@ -50,7 +68,7 @@ final class StoryViewerViewModel: ObservableObject {
         didApplyInitialSeenState = true
         seenProfileIDs = await stateStore.seenProfileIDs()
         likedItemIDs = await stateStore.likedItemIDs()
-        await markCurrentProfileSeenPersistingImmediately()
+        lastViewedItemIndices = await stateStore.lastViewedItemIndices()
     }
 
     var currentEntry: StoryListEntry? {
@@ -88,13 +106,19 @@ final class StoryViewerViewModel: ObservableObject {
     @discardableResult
     func moveForward() -> Bool {
         guard let currentEntry else { return false }
+        let currentProfileID = currentEntry.profile.id
+        let completedItemIndex = currentItemIndex
 
         let currentItemCount = currentEntry.profile.items.count
         if currentItemIndex < currentItemCount - 1 {
+            recordViewedItem(index: completedItemIndex, profileID: currentProfileID)
             currentItemIndex += 1
             currentItemProgress = 0
             return false
         }
+
+        recordViewedItem(index: completedItemIndex, profileID: currentProfileID)
+        markSeen(profileID: currentProfileID)
 
         let nextEntryIndex = currentEntryIndex + 1
         guard entries.indices.contains(nextEntryIndex) else {
@@ -102,9 +126,8 @@ final class StoryViewerViewModel: ObservableObject {
         }
 
         currentEntryIndex = nextEntryIndex
-        currentItemIndex = 0
+        currentItemIndex = startItemIndex(for: entries[nextEntryIndex])
         currentItemProgress = 0
-        markCurrentProfileSeen()
         return false
     }
 
@@ -129,7 +152,6 @@ final class StoryViewerViewModel: ObservableObject {
         currentEntryIndex = previousEntryIndex
         currentItemIndex = max(0, entries[previousEntryIndex].profile.items.count - 1)
         currentItemProgress = 0
-        markCurrentProfileSeen()
     }
 
     func toggleLikeForCurrentItem() {
@@ -149,9 +171,19 @@ final class StoryViewerViewModel: ObservableObject {
         isPaused = value
     }
 
-    private func markCurrentProfileSeen() {
-        guard let currentEntry else { return }
-        let profileID = currentEntry.profile.id
+    private func recordViewedItem(index: Int, profileID: String) {
+        guard index >= 0 else { return }
+
+        let currentIndex = lastViewedItemIndices[profileID] ?? -1
+        guard index > currentIndex else { return }
+
+        lastViewedItemIndices[profileID] = index
+        Task {
+            await stateStore.setLastViewedItemIndex(index, profileID: profileID)
+        }
+    }
+
+    private func markSeen(profileID: String) {
         let inserted = seenProfileIDs.insert(profileID).inserted
         guard inserted else { return }
         Task {
@@ -159,11 +191,14 @@ final class StoryViewerViewModel: ObservableObject {
         }
     }
 
-    private func markCurrentProfileSeenPersistingImmediately() async {
-        guard let currentEntry else { return }
-        let profileID = currentEntry.profile.id
-        let inserted = seenProfileIDs.insert(profileID).inserted
-        guard inserted else { return }
-        await stateStore.markSeen(profileID: profileID)
+    private func startItemIndex(for entry: StoryListEntry) -> Int {
+        let profileID = entry.profile.id
+        let itemCount = entry.profile.items.count
+
+        guard itemCount > 0 else { return 0 }
+        guard !seenProfileIDs.contains(profileID) else { return 0 }
+
+        let lastViewedItemIndex = lastViewedItemIndices[profileID] ?? -1
+        return min(max(lastViewedItemIndex + 1, 0), itemCount - 1)
     }
 }

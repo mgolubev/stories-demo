@@ -76,11 +76,42 @@ final class StoryListViewModel: ObservableObject {
 }
 
 extension StoryListViewModel {
-    func makeStoryViewerViewModel(entries: [StoryListEntry], startIndex: Int) -> StoryViewerViewModel {
-        StoryViewerViewModel(
+    func makeStoryViewerViewModel(entries: [StoryListEntry], startIndex: Int) async -> StoryViewerViewModel {
+        let initialSeenProfileIDs = seenProfileIDs
+        let initialLastViewedItemIndices = await stateStore.lastViewedItemIndices()
+        let startItemIndex = Self.startItemIndex(
             entries: entries,
             startIndex: startIndex,
-            stateStore: stateStore
+            seenProfileIDs: initialSeenProfileIDs,
+            lastViewedItemIndices: initialLastViewedItemIndices
         )
+
+        return StoryViewerViewModel(
+            entries: entries,
+            startIndex: startIndex,
+            startItemIndex: startItemIndex,
+            stateStore: stateStore,
+            initialSeenProfileIDs: initialSeenProfileIDs,
+            initialLastViewedItemIndices: initialLastViewedItemIndices
+        )
+    }
+
+    private static func startItemIndex(
+        entries: [StoryListEntry],
+        startIndex: Int,
+        seenProfileIDs: Set<String>,
+        lastViewedItemIndices: [String: Int]
+    ) -> Int {
+        guard entries.indices.contains(startIndex) else { return 0 }
+
+        let entry = entries[startIndex]
+        let profileID = entry.profile.id
+        let itemCount = entry.profile.items.count
+
+        guard itemCount > 0 else { return 0 }
+        guard !seenProfileIDs.contains(profileID) else { return 0 }
+
+        let lastViewedItemIndex = lastViewedItemIndices[profileID] ?? -1
+        return min(max(lastViewedItemIndex + 1, 0), itemCount - 1)
     }
 }

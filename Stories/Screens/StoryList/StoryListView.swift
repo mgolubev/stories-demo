@@ -79,12 +79,12 @@ struct StoryListView: View {
                         )
                         .onTapGesture {
                             Task {
-                                await viewModel.markSeen(profileID: entry.profile.id)
+                                let storyViewerViewModel = await viewModel.makeStoryViewerViewModel(
+                                    entries: viewModel.entries,
+                                    startIndex: index
+                                )
+                                viewerViewModel = storyViewerViewModel
                             }
-                            viewerViewModel = viewModel.makeStoryViewerViewModel(
-                                entries: viewModel.entries,
-                                startIndex: index
-                            )
                         }
                         .onAppear {
                             Task {

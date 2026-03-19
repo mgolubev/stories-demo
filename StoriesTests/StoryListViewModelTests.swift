@@ -92,9 +92,20 @@ final class StoryListViewModelTests: XCTestCase {
         let entries = [StoryTestFactory.entry(index: 5)]
 
         await viewModel.markSeen(profileID: "profile-5")
-        let viewerViewModel = viewModel.makeStoryViewerViewModel(entries: entries, startIndex: 0)
+        let viewerViewModel = await viewModel.makeStoryViewerViewModel(entries: entries, startIndex: 0)
         await viewerViewModel.onAppear()
 
         XCTAssertTrue(viewerViewModel.isCurrentEntrySeen)
+    }
+
+    func testMakeStoryViewerViewModelStartsAtFirstUnviewedItem() async {
+        let repository = StoryRepositorySpy { _, _ in [] }
+        let stateStore = StoryStateStoreMock(lastViewedItemIndices: ["profile-3": 1])
+        let viewModel = StoryListViewModel(repository: repository, stateStore: stateStore)
+        let entries = [StoryTestFactory.entry(index: 3, itemCount: 4)]
+
+        let viewerViewModel = await viewModel.makeStoryViewerViewModel(entries: entries, startIndex: 0)
+
+        XCTAssertEqual(viewerViewModel.currentItemIndex, 2)
     }
 }

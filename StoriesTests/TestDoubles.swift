@@ -4,13 +4,16 @@ import Foundation
 actor StoryStateStoreMock: StoryStateStoring {
     private var seenProfileIDsStorage: Set<String>
     private var likedItemIDsStorage: Set<String>
+    private var lastViewedItemIndicesStorage: [String: Int]
 
     init(
         seenProfileIDs: Set<String> = [],
-        likedItemIDs: Set<String> = []
+        likedItemIDs: Set<String> = [],
+        lastViewedItemIndices: [String: Int] = [:]
     ) {
         self.seenProfileIDsStorage = seenProfileIDs
         self.likedItemIDsStorage = likedItemIDs
+        self.lastViewedItemIndicesStorage = lastViewedItemIndices
     }
 
     func seenProfileIDs() async -> Set<String> {
@@ -21,12 +24,27 @@ actor StoryStateStoreMock: StoryStateStoring {
         likedItemIDsStorage
     }
 
+    func lastViewedItemIndices() async -> [String: Int] {
+        lastViewedItemIndicesStorage
+    }
+
     func isSeen(profileID: String) async -> Bool {
         seenProfileIDsStorage.contains(profileID)
     }
 
     func markSeen(profileID: String) async {
         seenProfileIDsStorage.insert(profileID)
+    }
+
+    func lastViewedItemIndex(profileID: String) async -> Int? {
+        lastViewedItemIndicesStorage[profileID]
+    }
+
+    func setLastViewedItemIndex(_ index: Int, profileID: String) async {
+        guard index >= 0 else { return }
+        let currentIndex = lastViewedItemIndicesStorage[profileID] ?? -1
+        guard index > currentIndex else { return }
+        lastViewedItemIndicesStorage[profileID] = index
     }
 
     func isLiked(itemID: String) async -> Bool {

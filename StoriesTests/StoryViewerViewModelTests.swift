@@ -29,19 +29,21 @@ final class StoryViewerViewModelTests: XCTestCase {
         XCTAssertFalse(viewModel.moveForward())
     }
 
-    func testOnAppearMarksCurrentProfileSeen() async {
-        let stateStore = StoryStateStoreMock()
+    func testOnAppearHydratesSeenStateFromStore() async {
+        let stateStore = StoryStateStoreMock(
+            seenProfileIDs: ["profile-0"],
+            lastViewedItemIndices: ["profile-0": 2]
+        )
         let entries = [StoryTestFactory.entry(index: 0)]
         let viewModel = StoryViewerViewModel(entries: entries, startIndex: 0, stateStore: stateStore)
 
         await viewModel.onAppear()
-        let isSeenInStore = await stateStore.isSeen(profileID: "profile-0")
 
         XCTAssertTrue(viewModel.isCurrentEntrySeen)
-        XCTAssertTrue(isSeenInStore)
+        XCTAssertEqual(viewModel.lastViewedItemIndices["profile-0"], 2)
     }
 
-    func testMoveForwardMovesToNextItemInsideSameProfile() {
+    func testMoveForwardMovesToNextItemInsideSameProfileAndRecordsCompletedItem() {
         let stateStore = StoryStateStoreMock()
         let entries = [StoryTestFactory.entry(index: 0, itemCount: 2)]
         let viewModel = StoryViewerViewModel(entries: entries, startIndex: 0, stateStore: stateStore)
@@ -52,9 +54,25 @@ final class StoryViewerViewModelTests: XCTestCase {
         XCTAssertEqual(viewModel.currentEntryIndex, 0)
         XCTAssertEqual(viewModel.currentItemIndex, 1)
         XCTAssertEqual(viewModel.currentItemProgress, 0)
+        XCTAssertEqual(viewModel.lastViewedItemIndices["profile-0"], 0)
     }
 
-    func testMoveForwardMovesToNextProfileAndMarksSeen() async {
+    func testMoveForwardWithinProfileDoesNotMarkSeenBeforeLastItem() async {
+        let stateStore = StoryStateStoreMock()
+        let entries = [StoryTestFactory.entry(index: 0, itemCount: 2)]
+        let viewModel = StoryViewerViewModel(entries: entries, startIndex: 0, stateStore: stateStore)
+
+        let shouldDismiss = viewModel.moveForward()
+        let isSeenInStore = await stateStore.isSeen(profileID: "profile-0")
+
+        XCTAssertFalse(shouldDismiss)
+        XCTAssertEqual(viewModel.currentEntryIndex, 0)
+        XCTAssertEqual(viewModel.currentItemIndex, 1)
+        XCTAssertFalse(viewModel.isCurrentEntrySeen)
+        XCTAssertFalse(isSeenInStore)
+    }
+
+    func testMoveForwardMovesToNextProfileAndMarksCompletedProfileSeen() async {
         let stateStore = StoryStateStoreMock()
         let entries = [
             StoryTestFactory.entry(index: 0),
@@ -68,7 +86,9 @@ final class StoryViewerViewModelTests: XCTestCase {
         XCTAssertFalse(shouldDismiss)
         XCTAssertEqual(viewModel.currentEntryIndex, 1)
         XCTAssertEqual(viewModel.currentItemIndex, 0)
-        XCTAssertTrue(viewModel.isCurrentEntrySeen)
+        XCTAssertTrue(viewModel.seenProfileIDs.contains("profile-0"))
+        XCTAssertFalse(viewModel.isCurrentEntrySeen)
+        XCTAssertEqual(viewModel.lastViewedItemIndices["profile-0"], 0)
     }
 
     func testMoveForwardReturnsDismissOnLastStory() {
@@ -77,6 +97,19 @@ final class StoryViewerViewModelTests: XCTestCase {
         let viewModel = StoryViewerViewModel(entries: entries, startIndex: 0, stateStore: stateStore)
 
         XCTAssertTrue(viewModel.moveForward())
+    }
+
+    func testInitClampsStartItemIndexWithinCurrentProfileBounds() {
+        let stateStore = StoryStateStoreMock()
+        let entries = [StoryTestFactory.entry(index: 0, itemCount: 2)]
+        let viewModel = StoryViewerViewModel(
+            entries: entries,
+            startIndex: 0,
+            startItemIndex: 99,
+            stateStore: stateStore
+        )
+
+        XCTAssertEqual(viewModel.currentItemIndex, 1)
     }
 
     func testProgressTickDoesNotAdvanceWhenPaused() {
@@ -104,6 +137,7 @@ final class StoryViewerViewModelTests: XCTestCase {
         let shouldDismiss = viewModel.progressTick()
 
         XCTAssertTrue(shouldDismiss)
+        XCTAssertTrue(viewModel.isCurrentEntrySeen)
     }
 
     func testMoveBackwardResetsCurrentItemWhenProgressPassedThreshold() {
@@ -127,7 +161,7 @@ final class StoryViewerViewModelTests: XCTestCase {
         XCTAssertEqual(viewModel.currentItemProgress, 0)
     }
 
-    func testMoveBackwardMovesToPreviousProfileLastItemAndMarksSeen() {
+    func testMoveBackwardMovesToPreviousProfileLastItemWithoutMarkingSeen() {
         let stateStore = StoryStateStoreMock()
         let entries = [
             StoryTestFactory.entry(index: 0, itemCount: 2),
@@ -139,7 +173,26 @@ final class StoryViewerViewModelTests: XCTestCase {
 
         XCTAssertEqual(viewModel.currentEntryIndex, 0)
         XCTAssertEqual(viewModel.currentItemIndex, 1)
-        XCTAssertTrue(viewModel.isCurrentEntrySeen)
+        XCTAssertFalse(viewModel.isCurrentEntrySeen)
+    }
+
+    func testMoveForwardStartsNextProfileAtFirstUnviewedItem() {
+        let stateStore = StoryStateStoreMock(lastViewedItemIndices: ["profile-1": 1])
+        let entries = [
+            StoryTestFactory.entry(index: 0),
+            StoryTestFactory.entry(index: 1, itemCount: 4)
+        ]
+        let viewModel = StoryViewerViewModel(
+            entries: entries,
+            startIndex: 0,
+            stateStore: stateStore,
+            initialLastViewedItemIndices: ["profile-1": 1]
+        )
+
+        _ = viewModel.moveForward()
+
+        XCTAssertEqual(viewModel.currentEntryIndex, 1)
+        XCTAssertEqual(viewModel.currentItemIndex, 2)
     }
 
     func testToggleLikeForCurrentItemTogglesState() {

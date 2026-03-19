@@ -45,6 +45,35 @@ final class StoryStateStoreTests: XCTestCase {
         XCTAssertTrue(likedIDs.isEmpty)
     }
 
+    func testSetLastViewedItemIndexPersistsAcrossStoreReinit() async {
+        let suiteName = makeIsolatedSuiteName()
+        defer { clear(suiteName: suiteName) }
+
+        let store = StoryStateStore(suiteName: suiteName)
+        await store.setLastViewedItemIndex(1, profileID: "profile-3")
+
+        let reloadedStore = StoryStateStore(suiteName: suiteName)
+        let index = await reloadedStore.lastViewedItemIndex(profileID: "profile-3")
+        let indices = await reloadedStore.lastViewedItemIndices()
+
+        XCTAssertEqual(index, 1)
+        XCTAssertEqual(indices["profile-3"], 1)
+    }
+
+    func testSetLastViewedItemIndexKeepsHighestValue() async {
+        let suiteName = makeIsolatedSuiteName()
+        defer { clear(suiteName: suiteName) }
+
+        let store = StoryStateStore(suiteName: suiteName)
+        await store.setLastViewedItemIndex(2, profileID: "profile-9")
+        await store.setLastViewedItemIndex(1, profileID: "profile-9")
+
+        let reloadedStore = StoryStateStore(suiteName: suiteName)
+        let index = await reloadedStore.lastViewedItemIndex(profileID: "profile-9")
+
+        XCTAssertEqual(index, 2)
+    }
+
     private func makeIsolatedSuiteName() -> String {
         let suiteName = "StoriesTests.\(UUID().uuidString)"
         guard UserDefaults(suiteName: suiteName) != nil else {
