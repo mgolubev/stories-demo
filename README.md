@@ -38,6 +38,7 @@ SwiftUI (Swift 6) implementation of a stories experience with infinite paginatio
 - Deterministic remote image URLs from `picsum.photos` seeds
 - Same profile/story content is generated on each app launch
 - Images are fetched remotely (not bundled static assets)
+- Remote image loading uses an in-memory cache backed by `URLCache`
 
 ## Why This Design
 
@@ -47,7 +48,7 @@ SwiftUI (Swift 6) implementation of a stories experience with infinite paginatio
 
 ## Limitations / Tradeoffs
 
-- No offline caching layer beyond system URL caching
+- No dedicated offline mode beyond cached remote images
 - No backend sync (local persistence only)
 
 ## Testing

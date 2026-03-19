@@ -12,19 +12,14 @@ struct RemoteAvatarView: View {
     let size: CGFloat
 
     var body: some View {
-        AsyncImage(url: url) { phase in
-            switch phase {
-            case .success(let image):
-                image
-                    .resizable()
-                    .scaledToFill()
-            case .failure:
-                placeholder
-            case .empty:
-                ProgressView()
-            @unknown default:
-                placeholder
-            }
+        CachedRemoteImageView(url: url) { image in
+            image
+                .resizable()
+                .scaledToFill()
+        } placeholder: {
+            ProgressView()
+        } failure: {
+            placeholder
         }
         .frame(width: size, height: size)
         .clipShape(Circle())
