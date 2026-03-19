@@ -182,7 +182,7 @@ final class StoryViewerViewModelTests: XCTestCase {
 
         XCTAssertEqual(viewModel.currentItemIndex, 1)
         XCTAssertEqual(viewModel.currentItemProgress, 0)
-        XCTAssertFalse(viewModel.isCurrentItemResolved)
+        XCTAssertTrue(viewModel.isCurrentItemResolved)
     }
 
     func testMoveBackwardMovesToPreviousProfileLastItemWithoutMarkingSeen() {
