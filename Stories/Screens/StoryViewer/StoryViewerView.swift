@@ -11,6 +11,7 @@ import Combine
 struct StoryViewerView: View {
     @Environment(\.dismiss) private var dismiss
     @StateObject private var viewModel: StoryViewerViewModel
+    @State private var suppressTapAfterLongPress = false
     private let timer = Timer.publish(every: 0.05, on: .main, in: .common).autoconnect()
     private let minTopInset: CGFloat = 12
     private let minBottomInset: CGFloat = 16
@@ -29,7 +30,12 @@ struct StoryViewerView: View {
             if let currentEntry = viewModel.currentEntry, let currentItem = viewModel.currentItem {
                 interactionOverlay(entry: currentEntry)
                     .background {
-                        StoryRemoteImageView(url: currentItem.imageURL)
+                        StoryRemoteImageView(
+                            url: currentItem.imageURL,
+                            onResolvedStateChange: { isResolved in
+                                viewModel.setCurrentItemResolved(isResolved)
+                            }
+                        )
                             .id(currentItem.id)
                     }
             } else {
@@ -78,18 +84,35 @@ struct StoryViewerView: View {
                         Color.clear
                             .contentShape(Rectangle())
                             .onTapGesture {
+                                guard !suppressTapAfterLongPress else { return }
                                 viewModel.moveBackward()
                             }
 
                         Color.clear
                             .contentShape(Rectangle())
                             .onTapGesture {
+                                guard !suppressTapAfterLongPress else { return }
                                 if viewModel.moveForward() {
                                     dismiss()
                                 }
                             }
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .onLongPressGesture(
+                        minimumDuration: 0.2,
+                        maximumDistance: 30,
+                        pressing: { isPressing in
+                            guard !isPressing, suppressTapAfterLongPress else { return }
+                            viewModel.setPaused(false)
+                            Task { @MainActor in
+                                suppressTapAfterLongPress = false
+                            }
+                        },
+                        perform: {
+                            suppressTapAfterLongPress = true
+                            viewModel.setPaused(true)
+                        }
+                    )
 
                     StoryViewerBottomBarView(
                         isSeen: viewModel.isCurrentEntrySeen,
@@ -103,14 +126,6 @@ struct StoryViewerView: View {
                 .padding(.top, overlayTopInset(for: proxy))
                 .padding(.bottom, overlayBottomInset(for: proxy))
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-                .onLongPressGesture(
-                    minimumDuration: 0.2,
-                    maximumDistance: 30,
-                    pressing: { isPressing in
-                        viewModel.setPaused(isPressing)
-                    },
-                    perform: {}
-                )
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         }

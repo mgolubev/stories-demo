@@ -23,16 +23,19 @@ struct CachedRemoteImageView<Content: View, Placeholder: View, Failure: View>: V
     private let content: (Image) -> Content
     private let placeholder: () -> Placeholder
     private let failure: () -> Failure
+    private let onResolvedStateChange: ((Bool) -> Void)?
 
     init(
         url: URL,
         transaction: Transaction = Transaction(animation: .default),
+        onResolvedStateChange: ((Bool) -> Void)? = nil,
         @ViewBuilder content: @escaping (Image) -> Content,
         @ViewBuilder placeholder: @escaping () -> Placeholder,
         @ViewBuilder failure: @escaping () -> Failure
     ) {
         self.url = url
         self.transaction = transaction
+        self.onResolvedStateChange = onResolvedStateChange
         self.content = content
         self.placeholder = placeholder
         self.failure = failure
@@ -58,6 +61,13 @@ struct CachedRemoteImageView<Content: View, Placeholder: View, Failure: View>: V
         await MainActor.run {
             withTransaction(transaction) {
                 phase = newPhase
+            }
+
+            switch newPhase {
+            case .empty:
+                onResolvedStateChange?(false)
+            case .success, .failure:
+                onResolvedStateChange?(true)
             }
         }
     }

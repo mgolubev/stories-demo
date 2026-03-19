@@ -9,6 +9,15 @@ import SwiftUI
 
 struct StoryRemoteImageView: View {
     let url: URL
+    let onResolvedStateChange: ((Bool) -> Void)?
+
+    init(
+        url: URL,
+        onResolvedStateChange: ((Bool) -> Void)? = nil
+    ) {
+        self.url = url
+        self.onResolvedStateChange = onResolvedStateChange
+    }
 
     var body: some View {
         ZStack {
@@ -16,7 +25,8 @@ struct StoryRemoteImageView: View {
 
             CachedRemoteImageView(
                 url: url,
-                transaction: Transaction(animation: .none)
+                transaction: Transaction(animation: .none),
+                onResolvedStateChange: onResolvedStateChange
             ) { image in
                 image
                     .resizable()

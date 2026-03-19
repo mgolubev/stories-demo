@@ -75,8 +75,18 @@ final class StoryListViewModel: ObservableObject {
     }
 }
 
+struct StoryViewerPresentationState: Identifiable {
+    let id = UUID()
+    let entries: [StoryListEntry]
+    let startIndex: Int
+    let startItemIndex: Int
+    let stateStore: any StoryStateStoring
+    let initialSeenProfileIDs: Set<String>
+    let initialLastViewedItemIndices: [String: Int]
+}
+
 extension StoryListViewModel {
-    func makeStoryViewerViewModel(entries: [StoryListEntry], startIndex: Int) async -> StoryViewerViewModel {
+    func makeStoryViewerPresentation(entries: [StoryListEntry], startIndex: Int) async -> StoryViewerPresentationState {
         let initialSeenProfileIDs = seenProfileIDs
         let initialLastViewedItemIndices = await stateStore.lastViewedItemIndices()
         let startItemIndex = Self.startItemIndex(
@@ -86,13 +96,24 @@ extension StoryListViewModel {
             lastViewedItemIndices: initialLastViewedItemIndices
         )
 
-        return StoryViewerViewModel(
+        return StoryViewerPresentationState(
             entries: entries,
             startIndex: startIndex,
             startItemIndex: startItemIndex,
             stateStore: stateStore,
             initialSeenProfileIDs: initialSeenProfileIDs,
             initialLastViewedItemIndices: initialLastViewedItemIndices
+        )
+    }
+
+    func makeStoryViewerViewModel(from presentation: StoryViewerPresentationState) -> StoryViewerViewModel {
+        StoryViewerViewModel(
+            entries: presentation.entries,
+            startIndex: presentation.startIndex,
+            startItemIndex: presentation.startItemIndex,
+            stateStore: presentation.stateStore,
+            initialSeenProfileIDs: presentation.initialSeenProfileIDs,
+            initialLastViewedItemIndices: presentation.initialLastViewedItemIndices
         )
     }
 

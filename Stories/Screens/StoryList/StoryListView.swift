@@ -9,8 +9,7 @@ import SwiftUI
 
 struct StoryListView: View {
     @StateObject private var viewModel: StoryListViewModel
-
-    @State private var viewerViewModel: StoryViewerViewModel?
+    @State private var viewerPresentation: StoryViewerPresentationState?
 
     init(repository: StoryRepository, stateStore: any StoryStateStoring) {
         _viewModel = StateObject(
@@ -40,21 +39,16 @@ struct StoryListView: View {
             await viewModel.loadInitialIfNeeded()
         }
         .fullScreenCover(
-            isPresented: Binding(
-                get: { viewerViewModel != nil },
-                set: { isPresented in
-                    if !isPresented {
-                        viewerViewModel = nil
-                        Task {
-                            await viewModel.refreshSeenState()
-                        }
-                    }
+            item: $viewerPresentation,
+            onDismiss: {
+                Task {
+                    await viewModel.refreshSeenState()
                 }
-            )
-        ) {
-            if let viewerViewModel {
-                StoryViewerView(viewModel: viewerViewModel)
             }
+        ) { presentation in
+            StoryViewerView(
+                viewModel: viewModel.makeStoryViewerViewModel(from: presentation)
+            )
         }
     }
 
@@ -79,11 +73,11 @@ struct StoryListView: View {
                         )
                         .onTapGesture {
                             Task {
-                                let storyViewerViewModel = await viewModel.makeStoryViewerViewModel(
+                                let presentation = await viewModel.makeStoryViewerPresentation(
                                     entries: viewModel.entries,
                                     startIndex: index
                                 )
-                                viewerViewModel = storyViewerViewModel
+                                viewerPresentation = presentation
                             }
                         }
                         .onAppear {

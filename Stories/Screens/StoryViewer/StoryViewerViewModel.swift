@@ -16,6 +16,7 @@ final class StoryViewerViewModel: ObservableObject {
     @Published private(set) var seenProfileIDs: Set<String>
     @Published private(set) var likedItemIDs: Set<String>
     @Published private(set) var lastViewedItemIndices: [String: Int]
+    @Published private(set) var isCurrentItemResolved = false
     @Published private(set) var isPaused = false
 
     private let entries: [StoryListEntry]
@@ -95,6 +96,7 @@ final class StoryViewerViewModel: ObservableObject {
     @discardableResult
     func progressTick() -> Bool {
         guard !isPaused else { return false }
+        guard isCurrentItemResolved else { return false }
         guard currentEntry != nil else { return false }
         currentItemProgress += tickInterval / itemDuration
         if currentItemProgress >= 1 {
@@ -114,6 +116,7 @@ final class StoryViewerViewModel: ObservableObject {
             recordViewedItem(index: completedItemIndex, profileID: currentProfileID)
             currentItemIndex += 1
             currentItemProgress = 0
+            isCurrentItemResolved = false
             return false
         }
 
@@ -128,6 +131,7 @@ final class StoryViewerViewModel: ObservableObject {
         currentEntryIndex = nextEntryIndex
         currentItemIndex = startItemIndex(for: entries[nextEntryIndex])
         currentItemProgress = 0
+        isCurrentItemResolved = false
         return false
     }
 
@@ -140,6 +144,7 @@ final class StoryViewerViewModel: ObservableObject {
         if currentItemIndex > 0 {
             currentItemIndex -= 1
             currentItemProgress = 0
+            isCurrentItemResolved = false
             return
         }
 
@@ -152,6 +157,7 @@ final class StoryViewerViewModel: ObservableObject {
         currentEntryIndex = previousEntryIndex
         currentItemIndex = max(0, entries[previousEntryIndex].profile.items.count - 1)
         currentItemProgress = 0
+        isCurrentItemResolved = false
     }
 
     func toggleLikeForCurrentItem() {
@@ -169,6 +175,10 @@ final class StoryViewerViewModel: ObservableObject {
 
     func setPaused(_ value: Bool) {
         isPaused = value
+    }
+
+    func setCurrentItemResolved(_ value: Bool) {
+        isCurrentItemResolved = value
     }
 
     private func recordViewedItem(index: Int, profileID: String) {
