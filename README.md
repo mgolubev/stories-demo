@@ -1,6 +1,6 @@
 # Stories
 
-SwiftUI (Swift 6) implementation of a stories experience with infinite pagination, seen/unseen state, fullscreen playback, and like persistence.
+SwiftUI (Swift 6) implementation of a stories experience with infinite pagination, persisted playback state, fullscreen playback, and like persistence.
 
 ## Implemented Features
 
@@ -13,8 +13,10 @@ SwiftUI (Swift 6) implementation of a stories experience with infinite paginatio
   - Swipe down to dismiss
   - Like/unlike current story item
 - State persistence across app sessions:
-  - Seen profiles
+  - Seen profiles after all items in a profile are viewed
   - Liked story items
+  - Last viewed item index per profile, so reopening resumes from the first unseen item
+- Story progress only advances after the current image finishes loading or resolves to an error state
 
 ## Requirement Checklist
 
@@ -27,8 +29,8 @@ SwiftUI (Swift 6) implementation of a stories experience with infinite paginatio
 ## Architecture
 
 - `StoryRepository` provides paginated data (`DemoStoryRepository`)
-- `StoryListViewModel` handles pagination and prefetch logic
-- `StoryViewerViewModel` handles story playback state and navigation logic
+- `StoryListViewModel` handles pagination, seen state refresh, and viewer presentation state creation
+- `StoryViewerViewModel` handles story playback state, per-profile progress, and navigation logic
 - `StoryStateStoring` protocol abstracts async story state access for MVVM-friendly dependency injection
 - `StoryStateStore` (`actor`) manages persisted UI state via `UserDefaults`
 - `StoryListView` and `StoryViewerView` are UI layers with minimal business logic
@@ -39,6 +41,7 @@ SwiftUI (Swift 6) implementation of a stories experience with infinite paginatio
 - Same profile/story content is generated on each app launch
 - Images are fetched remotely (not bundled static assets)
 - Remote image loading uses an in-memory cache backed by `URLCache`
+- Concurrent requests for the same image URL are deduplicated in the shared remote image pipeline
 
 ## Why This Design
 
@@ -55,9 +58,9 @@ SwiftUI (Swift 6) implementation of a stories experience with infinite paginatio
 
 - Unit tests live in `StoriesTests`
 - Core coverage:
-  - `StoryListViewModel`: one-time initial load, pagination threshold, seen state sync, viewer VM factory wiring
-  - `StoryViewerViewModel`: start index clamping, empty entries, seen marking, forward/backward navigation, pause behavior, progress completion, like toggle
-  - `StoryStateStore`: `UserDefaults` persistence across reinit for seen/liked states
+  - `StoryListViewModel`: one-time initial load, pagination threshold, seen state sync, and viewer presentation state creation
+  - `StoryViewerViewModel`: start index clamping, resume from the first unseen item, seen marking only after profile completion, forward/backward navigation, pause behavior, loading-gated progress, and like toggle
+  - `StoryStateStore`: `UserDefaults` persistence across reinit for seen, liked, and last-viewed-item states
 - Run from terminal:
   - Build tests only: `xcodebuild build-for-testing -scheme Stories -destination 'generic/platform=iOS Simulator' -derivedDataPath /tmp/StoriesDerivedData`
   - Run tests: `xcodebuild test -scheme Stories -destination 'platform=iOS Simulator,name=iPhone 16'`
